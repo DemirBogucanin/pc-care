@@ -1,0 +1,654 @@
+<UserControl x:Class="PCCare.Views.StorageView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             Background="Transparent">
+    <UserControl.Resources>
+        <Style x:Key="OverviewTabButton" TargetType="{x:Type Button}" BasedOn="{StaticResource SecondaryButton}">
+            <Setter Property="Height" Value="38" />
+            <Setter Property="MinWidth" Value="126" />
+            <Setter Property="Margin" Value="0,0,6,0" />
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding Storage.IsOverviewTab}" Value="True">
+                    <Setter Property="Background" Value="#13241E" />
+                    <Setter Property="BorderBrush" Value="#2C5C4A" />
+                    <Setter Property="Foreground" Value="{StaticResource TextPrimaryBrush}" />
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
+        <Style x:Key="AnalyzerTabButton" TargetType="{x:Type Button}" BasedOn="{StaticResource SecondaryButton}">
+            <Setter Property="Height" Value="38" />
+            <Setter Property="MinWidth" Value="126" />
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding Storage.IsAnalyzerTab}" Value="True">
+                    <Setter Property="Background" Value="#13241E" />
+                    <Setter Property="BorderBrush" Value="#2C5C4A" />
+                    <Setter Property="Foreground" Value="{StaticResource TextPrimaryBrush}" />
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
+        <Style x:Key="DriveButton" TargetType="{x:Type Button}" BasedOn="{StaticResource SecondaryButton}">
+            <Setter Property="Height" Value="36" />
+            <Setter Property="Padding" Value="14,0" />
+            <Setter Property="Margin" Value="0,0,8,0" />
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding IsCurrent}" Value="True">
+                    <Setter Property="Background" Value="#13241E" />
+                    <Setter Property="BorderBrush" Value="#2C5C4A" />
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
+        <Style x:Key="RowButton" TargetType="{x:Type Button}">
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="BorderThickness" Value="0" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+            <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="{x:Type Button}">
+                        <Border x:Name="RowRoot" Background="{TemplateBinding Background}" Padding="0">
+                            <ContentPresenter HorizontalAlignment="Stretch" VerticalAlignment="Center" />
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="RowRoot" Property="Background" Value="#121C25" />
+                            </Trigger>
+                            <Trigger Property="IsPressed" Value="True">
+                                <Setter TargetName="RowRoot" Property="Opacity" Value="0.8" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+    </UserControl.Resources>
+
+    <Grid>
+        <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+            <StackPanel Margin="36,24,36,34">
+
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <StackPanel>
+                        <TextBlock Text="Storage" Style="{StaticResource PageTitle}" />
+                        <TextBlock Text="Check drive health, find what uses space, and safely remove large files."
+                                   Style="{StaticResource BodyText}" Margin="1,6,0,0" />
+                    </StackPanel>
+                    <Border Grid.Column="1" Style="{StaticResource PillBorder}" VerticalAlignment="Center">
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Text="&#xEDA2;" Style="{StaticResource IconText}" FontSize="11"
+                                       Foreground="{StaticResource AccentBrush}" Margin="0,0,7,0" />
+                            <TextBlock Text="DRIVE HEALTH" Style="{StaticResource CaptionText}"
+                                       Foreground="{StaticResource AccentBrush}" FontSize="9" />
+                        </StackPanel>
+                    </Border>
+                </Grid>
+
+                <Border Style="{StaticResource SubtleCardStyle}" Margin="0,20,0,0" Padding="5"
+                        HorizontalAlignment="Left">
+                    <StackPanel Orientation="Horizontal">
+                        <Button Content="Disk health" Style="{StaticResource OverviewTabButton}"
+                                Command="{Binding Storage.SelectTabCommand}" CommandParameter="overview" />
+                        <Button Content="Space analyzer" Style="{StaticResource AnalyzerTabButton}"
+                                Command="{Binding Storage.SelectTabCommand}" CommandParameter="analyzer" />
+                    </StackPanel>
+                </Border>
+
+                <!-- ============ OVERVIEW ============ -->
+                <StackPanel Margin="0,18,0,0"
+                            Visibility="{Binding Storage.IsOverviewTab, Converter={StaticResource BoolToVisibility}}">
+
+                    <Border Background="#2A1519" BorderBrush="#5A2730" BorderThickness="1" CornerRadius="14"
+                            Padding="18,14" Margin="0,0,0,16"
+                            Visibility="{Binding Storage.SmartWarning, Converter={StaticResource BoolToVisibility}}">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="34" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Text="&#xE7BA;" Style="{StaticResource IconText}" FontSize="16"
+                                       Foreground="{StaticResource DangerBrush}" VerticalAlignment="Top" />
+                            <StackPanel Grid.Column="1">
+                                <TextBlock Text="A drive may be failing" FontSize="12.5" FontWeight="SemiBold" />
+                                <TextBlock Text="{Binding Storage.SmartDetail}" Style="{StaticResource BodyText}"
+                                           FontSize="10.5" Margin="0,3,0,0" />
+                            </StackPanel>
+                        </Grid>
+                    </Border>
+
+                    <Border Style="{StaticResource CardStyle}" Padding="0">
+                        <StackPanel>
+                            <Grid Margin="24,18,24,12">
+                                <StackPanel Orientation="Horizontal">
+                                    <TextBlock Text="Volumes" Style="{StaticResource SectionTitle}" FontSize="16" />
+                                    <Border Background="#15202B" CornerRadius="10" Padding="8,3" Margin="10,0,0,0"
+                                            VerticalAlignment="Center">
+                                        <TextBlock Text="{Binding Storage.VolumeSummaryText}"
+                                                   Style="{StaticResource CaptionText}" FontSize="8"
+                                                   Foreground="{StaticResource TextSecondaryBrush}" />
+                                    </Border>
+                                </StackPanel>
+                                <Button HorizontalAlignment="Right" Style="{StaticResource GhostButton}"
+                                        Command="{Binding Storage.RefreshHealthCommand}" Padding="10,0">
+                                    <StackPanel Orientation="Horizontal">
+                                        <TextBlock Text="&#xE72C;" FontFamily="{StaticResource IconFont}" FontSize="12"
+                                                   Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" />
+                                        <TextBlock Text="Refresh" Margin="6,0,0,0"
+                                                   Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" />
+                                    </StackPanel>
+                                </Button>
+                            </Grid>
+
+                            <ItemsControl ItemsSource="{Binding Storage.Volumes}">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <Border BorderBrush="#19242F" BorderThickness="0,1,0,0" Padding="24,16">
+                                            <Grid>
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="52" />
+                                                    <ColumnDefinition Width="*" />
+                                                    <ColumnDefinition Width="250" />
+                                                </Grid.ColumnDefinitions>
+
+                                                <Border Width="42" Height="42" CornerRadius="11" Background="#101820"
+                                                        BorderBrush="#25323F" BorderThickness="1" VerticalAlignment="Center">
+                                                    <TextBlock Text="{Binding Letter}" FontFamily="{StaticResource DisplayFont}"
+                                                               FontSize="14" FontWeight="SemiBold"
+                                                               Foreground="{StaticResource AccentBrush}"
+                                                               HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                                </Border>
+
+                                                <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="12,0,20,0">
+                                                    <TextBlock Text="{Binding DisplayName}" FontSize="13" FontWeight="SemiBold" />
+                                                    <TextBlock Text="{Binding SizeText}" Style="{StaticResource BodyText}"
+                                                               FontSize="10.5" Margin="0,3,0,0" />
+                                                </StackPanel>
+
+                                                <StackPanel Grid.Column="2" VerticalAlignment="Center">
+                                                    <Grid>
+                                                        <TextBlock Text="{Binding Format}" Style="{StaticResource CaptionText}"
+                                                                   FontSize="8.5" />
+                                                        <TextBlock Text="{Binding UsedPercentText}" FontSize="11"
+                                                                   FontWeight="SemiBold" HorizontalAlignment="Right" />
+                                                    </Grid>
+                                                    <ProgressBar Style="{StaticResource SlimProgressBar}" Height="6"
+                                                                 Margin="0,7,0,0" Value="{Binding UsedPercent, Mode=OneWay}" />
+                                                    <TextBlock Text="{Binding UsedText}" Style="{StaticResource BodyText}"
+                                                               FontSize="9.5" Margin="0,4,0,0" />
+                                                </StackPanel>
+                                            </Grid>
+                                        </Border>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </StackPanel>
+                    </Border>
+
+                    <Border Style="{StaticResource CardStyle}" Margin="0,18,0,0" Padding="0">
+                        <StackPanel>
+                            <Grid Margin="24,18,24,12">
+                                <TextBlock Text="Physical drives" Style="{StaticResource SectionTitle}" FontSize="16" />
+                                <TextBlock Text="{Binding Storage.HealthStatusText}" Style="{StaticResource CaptionText}"
+                                           FontSize="9" HorizontalAlignment="Right" VerticalAlignment="Center" />
+                            </Grid>
+
+                            <ItemsControl ItemsSource="{Binding Storage.Disks}">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <Border BorderBrush="#19242F" BorderThickness="0,1,0,0" Padding="24,16">
+                                            <StackPanel>
+                                                <Grid>
+                                                    <Grid.ColumnDefinitions>
+                                                        <ColumnDefinition Width="48" />
+                                                        <ColumnDefinition Width="*" />
+                                                        <ColumnDefinition Width="Auto" />
+                                                        <ColumnDefinition Width="Auto" />
+                                                    </Grid.ColumnDefinitions>
+
+                                                    <Border Width="38" Height="38" CornerRadius="10" Background="#101820"
+                                                            BorderBrush="#25323F" BorderThickness="1" VerticalAlignment="Center">
+                                                        <TextBlock Text="&#xEDA2;" Style="{StaticResource IconText}"
+                                                                   FontSize="16" Foreground="{StaticResource BlueBrush}"
+                                                                   HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                                    </Border>
+
+                                                    <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="12,0,16,0">
+                                                        <TextBlock Text="{Binding Model}" FontSize="13" FontWeight="SemiBold"
+                                                                   TextTrimming="CharacterEllipsis" />
+                                                        <TextBlock Style="{StaticResource BodyText}" FontSize="10.5"
+                                                                   Margin="0,3,0,0">
+                                                            <Run Text="{Binding MediaTypeText}" />
+                                                            <Run Text=" · " />
+                                                            <Run Text="{Binding SizeText}" />
+                                                            <Run Text=" · " />
+                                                            <Run Text="{Binding OperationalText}" />
+                                                        </TextBlock>
+                                                    </StackPanel>
+
+                                                    <Border Grid.Column="2" CornerRadius="9" Padding="10,4"
+                                                            Background="#101820" VerticalAlignment="Center"
+                                                            BorderThickness="1"
+                                                            BorderBrush="{Binding HealthHex, Converter={StaticResource HexToBrush}}">
+                                                        <TextBlock Text="{Binding HealthText}" FontSize="10"
+                                                                   FontWeight="SemiBold"
+                                                                   Foreground="{Binding HealthHex, Converter={StaticResource HexToBrush}}" />
+                                                    </Border>
+                                                </Grid>
+
+                                                <Grid Margin="60,12,0,0">
+                                                    <Grid.ColumnDefinitions>
+                                                        <ColumnDefinition Width="*" />
+                                                        <ColumnDefinition Width="*" />
+                                                        <ColumnDefinition Width="*" />
+                                                    </Grid.ColumnDefinitions>
+                                                    <StackPanel>
+                                                        <TextBlock Text="TEMPERATURE" Style="{StaticResource CaptionText}"
+                                                                   FontSize="8" />
+                                                        <TextBlock Text="{Binding TemperatureText}" FontSize="11"
+                                                                   FontWeight="SemiBold" Margin="0,3,0,0" />
+                                                    </StackPanel>
+                                                    <StackPanel Grid.Column="1">
+                                                        <TextBlock Text="WEAR" Style="{StaticResource CaptionText}"
+                                                                   FontSize="8" />
+                                                        <TextBlock Text="{Binding WearText}" FontSize="11"
+                                                                   FontWeight="SemiBold" Margin="0,3,0,0" />
+                                                    </StackPanel>
+                                                    <StackPanel Grid.Column="2">
+                                                        <TextBlock Text="POWER ON" Style="{StaticResource CaptionText}"
+                                                                   FontSize="8" />
+                                                        <TextBlock Text="{Binding PowerOnText}" FontSize="11"
+                                                                   FontWeight="SemiBold" Margin="0,3,0,0" />
+                                                    </StackPanel>
+                                                </Grid>
+                                            </StackPanel>
+                                        </Border>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+
+                            <Border BorderBrush="#19242F" BorderThickness="0,1,0,0" Padding="24,16"
+                                    Visibility="{Binding Storage.HasSmartInfo, Converter={StaticResource BoolToVisibility}}">
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+                                    <StackPanel>
+                                        <TextBlock Text="S.M.A.R.T. status" Style="{StaticResource CaptionText}" FontSize="8" />
+                                        <StackPanel Orientation="Horizontal" Margin="0,5,0,0">
+                                            <Ellipse Width="7" Height="7" Margin="0,0,7,0"
+                                                     Fill="{Binding Storage.SmartHex, Converter={StaticResource HexToBrush}}" />
+                                            <TextBlock Text="{Binding Storage.SmartText}" FontSize="11.5"
+                                                       FontWeight="SemiBold" />
+                                        </StackPanel>
+                                        <TextBlock Text="{Binding Storage.SmartDetail}" Style="{StaticResource BodyText}"
+                                                   FontSize="10" Margin="0,4,0,0" MaxWidth="640"
+                                                   HorizontalAlignment="Left" />
+                                    </StackPanel>
+                                    <StackPanel Grid.Column="1" HorizontalAlignment="Right" VerticalAlignment="Center">
+                                        <TextBlock Text="Last check" Style="{StaticResource CaptionText}" FontSize="8"
+                                                   HorizontalAlignment="Right" />
+                                        <TextBlock Text="{Binding Storage.LastHealthCheckText}" FontSize="10.5"
+                                                   Margin="0,3,0,0" HorizontalAlignment="Right" />
+                                    </StackPanel>
+                                </Grid>
+                            </Border>
+                        </StackPanel>
+                    </Border>
+
+                    <Grid Margin="0,18,0,0">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <Border Style="{StaticResource SubtleCardStyle}" Padding="18,15" Margin="0,0,9,0">
+                            <StackPanel>
+                                <TextBlock Text="TRIM" Style="{StaticResource CaptionText}" FontSize="8" />
+                                <TextBlock Text="{Binding Storage.TrimText}" FontSize="14" FontWeight="SemiBold"
+                                           Margin="0,6,0,0" />
+                                <TextBlock Text="Keeps solid-state drives fast by telling them which blocks are free."
+                                           Style="{StaticResource BodyText}" FontSize="10" Margin="0,5,0,0" />
+                            </StackPanel>
+                        </Border>
+                        <Border Grid.Column="1" Style="{StaticResource SubtleCardStyle}" Padding="18,15" Margin="9,0,0,0">
+                            <StackPanel>
+                                <TextBlock Text="AUTOMATIC MAINTENANCE" Style="{StaticResource CaptionText}" FontSize="8" />
+                                <TextBlock Text="Keep it on" FontSize="14" FontWeight="SemiBold" Margin="0,6,0,0" />
+                                <TextBlock Text="Windows defragments hard drives and sends TRIM to SSDs automatically."
+                                           Style="{StaticResource BodyText}" FontSize="10" Margin="0,5,0,0" />
+                            </StackPanel>
+                        </Border>
+                    </Grid>
+                </StackPanel>
+
+                <!-- ============ ANALYZER ============ -->
+                <StackPanel Margin="0,18,0,0"
+                            Visibility="{Binding Storage.IsAnalyzerTab, Converter={StaticResource BoolToVisibility}}">
+
+                    <Border Style="{StaticResource CardStyle}" Padding="20,16">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+
+                            <StackPanel>
+                                <TextBlock Text="Choose a drive" Style="{StaticResource CaptionText}" FontSize="8.5" />
+                                <ItemsControl ItemsSource="{Binding Storage.Drives}" Margin="0,8,0,0">
+                                    <ItemsControl.ItemsPanel>
+                                        <ItemsPanelTemplate>
+                                            <WrapPanel />
+                                        </ItemsPanelTemplate>
+                                    </ItemsControl.ItemsPanel>
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate>
+                                            <Button Style="{StaticResource DriveButton}"
+                                                    Command="{Binding DataContext.Storage.SelectDriveCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                    CommandParameter="{Binding}">
+                                                <StackPanel Orientation="Horizontal">
+                                                    <TextBlock Text="{Binding Letter}" FontWeight="Bold" FontSize="11.5"
+                                                               Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" />
+                                                    <TextBlock Text="{Binding FreeText}" FontSize="10.5" Margin="8,0,0,0"
+                                                               Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" />
+                                                </StackPanel>
+                                            </Button>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </StackPanel>
+
+                            <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Bottom">
+                                <Button Content="Cancel" Style="{StaticResource GhostButton}" Margin="0,0,8,0"
+                                        Command="{Binding Storage.CancelScanCommand}"
+                                        Visibility="{Binding Storage.IsScanning, Converter={StaticResource BoolToVisibility}}" />
+                                <Button Style="{StaticResource PrimaryButton}" Height="38" MinWidth="126"
+                                        Command="{Binding Storage.ScanCommand}">
+                                    <StackPanel Orientation="Horizontal">
+                                        <TextBlock Text="&#xE721;" FontFamily="{StaticResource IconFont}" FontSize="12"
+                                                   Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" />
+                                        <TextBlock Text="Scan drive" Margin="7,0,0,0"
+                                                   Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" />
+                                    </StackPanel>
+                                </Button>
+                            </StackPanel>
+                        </Grid>
+                    </Border>
+
+                    <Border Style="{StaticResource CardStyle}" Margin="0,16,0,0" Padding="20,14">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+
+                            <Button Style="{StaticResource GhostButton}" Width="34" Padding="0" Margin="0,0,10,0"
+                                    Command="{Binding Storage.NavigateUpCommand}" ToolTip="Go up one folder">
+                                <TextBlock Text="&#xE74A;" FontFamily="{StaticResource IconFont}" FontSize="13"
+                                           Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" />
+                            </Button>
+
+                            <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                <TextBlock Text="{Binding Storage.BreadcrumbText}" FontSize="12.5" FontWeight="SemiBold"
+                                           TextTrimming="CharacterEllipsis" ToolTip="{Binding Storage.BreadcrumbText}" />
+                                <TextBlock Text="{Binding Storage.ScanStatusText}" Style="{StaticResource BodyText}"
+                                           FontSize="10" Margin="0,3,0,0" TextTrimming="CharacterEllipsis" />
+                            </StackPanel>
+
+                            <StackPanel Grid.Column="2" VerticalAlignment="Center" HorizontalAlignment="Right">
+                                <TextBlock Text="{Binding Storage.ScanSummaryText}" FontSize="11.5" FontWeight="SemiBold"
+                                           HorizontalAlignment="Right" />
+                                <TextBlock Text="{Binding Storage.LastScanText}" Style="{StaticResource CaptionText}"
+                                           FontSize="9" HorizontalAlignment="Right" Margin="0,3,0,0" />
+                            </StackPanel>
+                        </Grid>
+                    </Border>
+
+                    <Grid Margin="0,16,0,0">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="1.05*" />
+                            <ColumnDefinition Width="1.35*" />
+                        </Grid.ColumnDefinitions>
+
+                        <Border Style="{StaticResource CardStyle}" Padding="0" Margin="0,0,9,0">
+                            <StackPanel>
+                                <Grid Margin="20,16,20,10">
+                                    <TextBlock Text="Folders" Style="{StaticResource SectionTitle}" FontSize="15" />
+                                    <TextBlock Text="Click to open" Style="{StaticResource CaptionText}" FontSize="8.5"
+                                               HorizontalAlignment="Right" VerticalAlignment="Center" />
+                                </Grid>
+
+                                <ScrollViewer MaxHeight="430" VerticalScrollBarVisibility="Auto"
+                                              HorizontalScrollBarVisibility="Disabled">
+                                    <ItemsControl ItemsSource="{Binding Storage.Folders}">
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate>
+                                                <Button Style="{StaticResource RowButton}"
+                                                        Command="{Binding DataContext.Storage.OpenFolderCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                        CommandParameter="{Binding}">
+                                                    <Border BorderBrush="#19242F" BorderThickness="0,1,0,0" Padding="20,12">
+                                                        <Grid>
+                                                            <Grid.ColumnDefinitions>
+                                                                <ColumnDefinition Width="30" />
+                                                                <ColumnDefinition Width="*" />
+                                                                <ColumnDefinition Width="86" />
+                                                            </Grid.ColumnDefinitions>
+                                                            <TextBlock Text="&#xE8B7;" Style="{StaticResource IconText}"
+                                                                       FontSize="15" Foreground="{StaticResource WarningBrush}"
+                                                                       VerticalAlignment="Center" />
+                                                            <StackPanel Grid.Column="1" Margin="8,0,14,0" VerticalAlignment="Center">
+                                                                <TextBlock Text="{Binding Name}" FontSize="12" FontWeight="SemiBold"
+                                                                           TextTrimming="CharacterEllipsis" />
+                                                                <ProgressBar Style="{StaticResource SlimProgressBar}" Height="3"
+                                                                             Margin="0,6,0,0" Value="{Binding SharePercent, Mode=OneWay}"
+                                                                             Foreground="{StaticResource BlueBrush}" />
+                                                                <TextBlock Text="{Binding FileCountText}" Style="{StaticResource BodyText}"
+                                                                           FontSize="9" Margin="0,4,0,0" />
+                                                            </StackPanel>
+                                                            <TextBlock Grid.Column="2" Text="{Binding SizeText}"
+                                                                       FontSize="11.5" FontWeight="SemiBold"
+                                                                       HorizontalAlignment="Right" VerticalAlignment="Center" />
+                                                        </Grid>
+                                                    </Border>
+                                                </Button>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                </ScrollViewer>
+
+                                <TextBlock Text="No subfolders with content in this location."
+                                           Style="{StaticResource BodyText}" FontSize="10.5" Margin="20,8,20,18"
+                                           Visibility="{Binding Storage.ShowFolderEmptyState, Converter={StaticResource BoolToVisibility}}" />
+                            </StackPanel>
+                        </Border>
+
+                        <Border Grid.Column="1" Style="{StaticResource CardStyle}" Padding="0" Margin="9,0,0,0">
+                            <StackPanel>
+                                <Grid Margin="20,16,20,10">
+                                    <TextBlock Text="Largest files" Style="{StaticResource SectionTitle}" FontSize="15" />
+                                    <TextBlock Text="{Binding Storage.SelectionText}" Style="{StaticResource CaptionText}"
+                                               FontSize="8.5" HorizontalAlignment="Right" VerticalAlignment="Center" />
+                                </Grid>
+
+                                <ScrollViewer MaxHeight="430" VerticalScrollBarVisibility="Auto"
+                                              HorizontalScrollBarVisibility="Disabled">
+                                    <ItemsControl ItemsSource="{Binding Storage.Files}">
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate>
+                                                <Border BorderBrush="#19242F" BorderThickness="0,1,0,0" Padding="20,10">
+                                                    <Grid>
+                                                        <Grid.ColumnDefinitions>
+                                                            <ColumnDefinition Width="28" />
+                                                            <ColumnDefinition Width="*" />
+                                                            <ColumnDefinition Width="74" />
+                                                            <ColumnDefinition Width="78" />
+                                                            <ColumnDefinition Width="44" />
+                                                        </Grid.ColumnDefinitions>
+
+                                                        <CheckBox Style="{StaticResource CategoryCheckBox}"
+                                                                  IsChecked="{Binding IsSelected, Mode=TwoWay}"
+                                                                  IsEnabled="{Binding IsProtected, Converter={StaticResource InverseBool}}"
+                                                                  VerticalAlignment="Center"
+                                                                  ToolTip="Protected system locations cannot be removed from here." />
+
+                                                        <StackPanel Grid.Column="1" Margin="6,0,12,0" VerticalAlignment="Center">
+                                                            <StackPanel Orientation="Horizontal">
+                                                                <TextBlock Text="{Binding Name}" FontSize="11.5"
+                                                                           FontWeight="SemiBold" TextTrimming="CharacterEllipsis"
+                                                                           ToolTip="{Binding Path}" />
+                                                                <TextBlock Text="&#xE72E;" Style="{StaticResource IconText}"
+                                                                           FontSize="10" Margin="6,0,0,0"
+                                                                           Foreground="{StaticResource WarningBrush}"
+                                                                           ToolTip="Protected system location"
+                                                                           Visibility="{Binding IsProtected, Converter={StaticResource BoolToVisibility}}" />
+                                                            </StackPanel>
+                                                            <TextBlock Text="{Binding FolderText}" Style="{StaticResource BodyText}"
+                                                                       FontSize="9" Margin="0,2,0,0"
+                                                                       TextTrimming="CharacterEllipsis" />
+                                                        </StackPanel>
+
+                                                        <TextBlock Grid.Column="2" Text="{Binding SizeText}" FontSize="11.5"
+                                                                   FontWeight="SemiBold" HorizontalAlignment="Right"
+                                                                   VerticalAlignment="Center" />
+                                                        <TextBlock Grid.Column="3" Text="{Binding LastWriteText}"
+                                                                   Style="{StaticResource BodyText}" FontSize="9.5"
+                                                                   HorizontalAlignment="Right" VerticalAlignment="Center" />
+                                                        <Button Grid.Column="4" Style="{StaticResource GhostButton}"
+                                                                Padding="0" Width="38" Height="30"
+                                                                ToolTip="Show in File Explorer"
+                                                                Command="{Binding DataContext.Storage.OpenInExplorerCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                                CommandParameter="{Binding}">
+                                                            <TextBlock Text="&#xE8A7;" FontFamily="{StaticResource IconFont}"
+                                                                       FontSize="12"
+                                                                       Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" />
+                                                        </Button>
+                                                    </Grid>
+                                                </Border>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                </ScrollViewer>
+
+                                <TextBlock Text="No files found in this location."
+                                           Style="{StaticResource BodyText}" FontSize="10.5" Margin="20,8,20,18"
+                                           Visibility="{Binding Storage.ShowFileEmptyState, Converter={StaticResource BoolToVisibility}}" />
+                            </StackPanel>
+                        </Border>
+                    </Grid>
+
+                    <Border Style="{StaticResource CardStyle}" Margin="0,16,0,0" Padding="20,14">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <StackPanel>
+                                <TextBlock Text="{Binding Storage.SelectionText}" FontSize="12" FontWeight="SemiBold" />
+                                <TextBlock Text="Only the files you select are removed. System folders are protected."
+                                           Style="{StaticResource BodyText}" FontSize="10" Margin="0,3,0,0" />
+                            </StackPanel>
+                            <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                                <Button Content="Clear" Style="{StaticResource GhostButton}" Margin="0,0,8,0"
+                                        Command="{Binding Storage.ClearSelectionCommand}" />
+                                <Button Content="Open folder" Style="{StaticResource SecondaryButton}" Height="36"
+                                        Margin="0,0,8,0"
+                                        Command="{Binding Storage.OpenInExplorerCommand}"
+                                        CommandParameter="{Binding Storage.CurrentPath}" />
+                                <Button Style="{StaticResource SecondaryButton}" Height="36" MinWidth="112"
+                                        Padding="16,0" Foreground="{StaticResource DangerBrush}"
+                                        BorderBrush="#432A30" Command="{Binding Storage.RequestDeleteCommand}">
+                                    <StackPanel Orientation="Horizontal">
+                                        <TextBlock Text="&#xE74D;" FontFamily="{StaticResource IconFont}" FontSize="12"
+                                                   Foreground="{StaticResource DangerBrush}" />
+                                        <TextBlock Text="Delete..." Margin="7,0,0,0"
+                                                   Foreground="{StaticResource DangerBrush}" />
+                                    </StackPanel>
+                                </Button>
+                            </StackPanel>
+                        </Grid>
+                    </Border>
+
+                    <TextBlock Text="For applications, use Settings › Apps instead of deleting folders. Scans skip shortcuts and protected system locations."
+                               Style="{StaticResource BodyText}" FontSize="10" Foreground="{StaticResource TextMutedBrush}"
+                               Margin="2,14,0,0" />
+                </StackPanel>
+            </StackPanel>
+        </ScrollViewer>
+
+        <!-- Delete confirmation overlay -->
+        <Grid Background="#D905090D" Panel.ZIndex="30"
+              Visibility="{Binding Storage.IsDeleteConfirmVisible, Converter={StaticResource BoolToVisibility}}">
+            <Border Style="{StaticResource CardStyle}" Width="580" MaxHeight="640" Padding="26,22"
+                    HorizontalAlignment="Center" VerticalAlignment="Center">
+                <StackPanel>
+                    <StackPanel Orientation="Horizontal">
+                        <Border Width="34" Height="34" CornerRadius="17" Background="#2A1519">
+                            <TextBlock Text="&#xE74D;" Style="{StaticResource IconText}" FontSize="15"
+                                       Foreground="{StaticResource DangerBrush}"
+                                       HorizontalAlignment="Center" VerticalAlignment="Center" />
+                        </Border>
+                        <StackPanel Margin="12,0,0,0" VerticalAlignment="Center">
+                            <TextBlock Text="Remove selected files?" FontSize="16" FontWeight="SemiBold" />
+                            <TextBlock Text="{Binding Storage.DeleteConfirmSummary}" Style="{StaticResource BodyText}"
+                                       FontSize="10.5" Margin="0,3,0,0" />
+                        </StackPanel>
+                    </StackPanel>
+
+                    <Border Background="#0D141B" BorderBrush="#1E2A35" BorderThickness="1" CornerRadius="10"
+                            Margin="0,16,0,0" Padding="4">
+                        <ScrollViewer MaxHeight="190" VerticalScrollBarVisibility="Auto">
+                            <ItemsControl ItemsSource="{Binding Storage.DeleteConfirmItems}">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <Grid Margin="12,7">
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="*" />
+                                                <ColumnDefinition Width="Auto" />
+                                            </Grid.ColumnDefinitions>
+                                            <StackPanel>
+                                                <TextBlock Text="{Binding Name}" FontSize="11" FontWeight="SemiBold"
+                                                           TextTrimming="CharacterEllipsis" />
+                                                <TextBlock Text="{Binding FolderText}" Style="{StaticResource BodyText}"
+                                                           FontSize="9" Margin="0,2,0,0"
+                                                           TextTrimming="CharacterEllipsis" />
+                                            </StackPanel>
+                                            <TextBlock Grid.Column="1" Text="{Binding SizeText}" FontSize="11"
+                                                       FontWeight="SemiBold" VerticalAlignment="Center" Margin="12,0,0,0" />
+                                        </Grid>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </ScrollViewer>
+                    </Border>
+
+                    <Grid Margin="0,16,0,0">
+                        <StackPanel Orientation="Horizontal">
+                            <CheckBox Style="{StaticResource ToggleSwitch}" VerticalAlignment="Center"
+                                      IsChecked="{Binding Storage.PermanentlyDelete, Mode=TwoWay}" />
+                            <TextBlock Text="Delete permanently" FontSize="11" Margin="10,0,0,0"
+                                       VerticalAlignment="Center" />
+                        </StackPanel>
+                        <TextBlock Text="{Binding Storage.DeleteWarningText}" Style="{StaticResource BodyText}"
+                                   FontSize="9.5" HorizontalAlignment="Right" VerticalAlignment="Center"
+                                   MaxWidth="320" TextAlignment="Right"
+                                   Foreground="{Binding Storage.DeletePrimaryHex, Converter={StaticResource HexToBrush}}" />
+                    </Grid>
+
+                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,20,0,0">
+                        <Button Content="Cancel" Style="{StaticResource SecondaryButton}" Height="38" MinWidth="96"
+                                Margin="0,0,9,0" Command="{Binding Storage.CancelDeleteCommand}" />
+                        <Button Style="{StaticResource PrimaryButton}" Height="38" MinWidth="170"
+                                Background="{Binding Storage.DeletePrimaryHex, Converter={StaticResource HexToBrush}}"
+                                Command="{Binding Storage.ConfirmDeleteCommand}">
+                            <TextBlock Text="{Binding Storage.DeletePrimaryText}"
+                                       Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" />
+                        </Button>
+                    </StackPanel>
+                </StackPanel>
+            </Border>
+        </Grid>
+    </Grid>
+</UserControl>

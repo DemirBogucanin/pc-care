@@ -30,6 +30,8 @@ public sealed class MainViewModel : ObservableObject
         Startup = new StartupViewModel(startupService);
         Drivers = new DriversViewModel(driverService);
         Performance = new PerformanceViewModel(performanceService);
+        Storage = new StorageViewModel(new DiskHealthService(), new StorageAnalyzerService());
+        Debloat = new DebloatViewModel(new DebloatService());
         Update = new UpdateViewModel();
 
         NavigateCommand = new RelayCommand(parameter =>
@@ -99,6 +101,12 @@ public sealed class MainViewModel : ObservableObject
             OnPropertyChanged(nameof(StorageFreePercentText));
         };
 
+        Storage.Notified += (_, message) => ShowToast(message, false);
+        Storage.Failed += (_, message) => ShowToast(message, true);
+
+        Debloat.Notified += (_, message) => ShowToast(message, false);
+        Debloat.Failed += (_, message) => ShowToast(message, true);
+
         Update.Notified += (_, message) => ShowToast(message, false);
         Update.Failed += (_, message) => ShowToast(message, true);
 
@@ -111,6 +119,8 @@ public sealed class MainViewModel : ObservableObject
     public StartupViewModel Startup { get; }
     public DriversViewModel Drivers { get; }
     public PerformanceViewModel Performance { get; }
+    public StorageViewModel Storage { get; }
+    public DebloatViewModel Debloat { get; }
     public UpdateViewModel Update { get; }
     public RelayCommand NavigateCommand { get; }
     public AsyncRelayCommand OptimizeCommand { get; }
@@ -127,6 +137,8 @@ public sealed class MainViewModel : ObservableObject
                 OnPropertyChanged(nameof(IsStartupPage));
                 OnPropertyChanged(nameof(IsDriversPage));
                 OnPropertyChanged(nameof(IsPerformancePage));
+                OnPropertyChanged(nameof(IsStoragePage));
+                OnPropertyChanged(nameof(IsDebloatPage));
             }
         }
     }
@@ -136,10 +148,12 @@ public sealed class MainViewModel : ObservableObject
     public bool IsStartupPage => CurrentPage == "Startup";
     public bool IsDriversPage => CurrentPage == "Drivers";
     public bool IsPerformancePage => CurrentPage == "Performance";
+    public bool IsStoragePage => CurrentPage == "Storage";
+    public bool IsDebloatPage => CurrentPage == "Debloat";
 
     public string Greeting { get; }
     public string TodayText { get; }
-    public string AppVersion => "Version 1.3.1";
+    public string AppVersion => "Version 1.4.0";
 
     public bool IsElevated
     {
@@ -255,9 +269,18 @@ public sealed class MainViewModel : ObservableObject
 
     private void Navigate(string page)
     {
-        if (page is "Dashboard" or "Cleaner" or "Startup" or "Drivers" or "Performance")
+        if (page is "Dashboard" or "Cleaner" or "Startup" or "Drivers" or "Performance" or "Storage" or "Debloat")
         {
             CurrentPage = page;
+
+            if (page == "Storage")
+            {
+                _ = Storage.EnsureLoadedAsync();
+            }
+            else if (page == "Debloat")
+            {
+                _ = Debloat.EnsureLoadedAsync();
+            }
         }
     }
 
