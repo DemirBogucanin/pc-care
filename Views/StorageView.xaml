@@ -228,7 +228,23 @@
                                                         </TextBlock>
                                                     </StackPanel>
 
-                                                    <Border Grid.Column="2" CornerRadius="9" Padding="10,4"
+                                                    <StackPanel Grid.Column="2" VerticalAlignment="Center"
+                                                                HorizontalAlignment="Right" MinWidth="76">
+                                                        <TextBlock Text="HEALTH" Style="{StaticResource CaptionText}"
+                                                                   FontSize="8" HorizontalAlignment="Right" />
+                                                        <TextBlock Text="{Binding HealthPercentText}" FontSize="19"
+                                                                   FontWeight="SemiBold" Margin="0,1,0,0"
+                                                                   HorizontalAlignment="Right"
+                                                                   ToolTip="Windows health status combined with drive wear when the drive reports it."
+                                                                   Foreground="{Binding HealthPercentHex, Converter={StaticResource HexToBrush}}" />
+                                                        <ProgressBar Style="{StaticResource SlimProgressBar}" Height="4"
+                                                                     Width="70" Margin="0,5,0,0"
+                                                                     HorizontalAlignment="Right"
+                                                                     Value="{Binding HealthPercentValue, Mode=OneWay}"
+                                                                     Foreground="{Binding HealthPercentHex, Converter={StaticResource HexToBrush}}" />
+                                                    </StackPanel>
+
+                                                    <Border Grid.Column="3" CornerRadius="9" Padding="10,4" Margin="16,0,0,0"
                                                             Background="#101820" VerticalAlignment="Center"
                                                             BorderThickness="1"
                                                             BorderBrush="{Binding HealthHex, Converter={StaticResource HexToBrush}}">
@@ -364,12 +380,17 @@
                                 <Button Content="Cancel" Style="{StaticResource GhostButton}" Margin="0,0,8,0"
                                         Command="{Binding Storage.CancelScanCommand}"
                                         Visibility="{Binding Storage.IsScanning, Converter={StaticResource BoolToVisibility}}" />
+                                <Button Content="Scan folder" Style="{StaticResource GhostButton}" Margin="0,0,8,0"
+                                        Command="{Binding Storage.ScanCommand}"
+                                        ToolTip="Rescan only the folder shown below"
+                                        Visibility="{Binding Storage.CanScanCurrentFolder, Converter={StaticResource BoolToVisibility}}" />
                                 <Button Style="{StaticResource PrimaryButton}" Height="38" MinWidth="126"
-                                        Command="{Binding Storage.ScanCommand}">
+                                        Command="{Binding Storage.ScanDriveCommand}"
+                                        ToolTip="Scan the whole drive from its root">
                                     <StackPanel Orientation="Horizontal">
                                         <TextBlock Text="&#xE721;" FontFamily="{StaticResource IconFont}" FontSize="12"
                                                    Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" />
-                                        <TextBlock Text="Scan drive" Margin="7,0,0,0"
+                                        <TextBlock Text="{Binding Storage.ScanDriveText}" Margin="7,0,0,0"
                                                    Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" />
                                     </StackPanel>
                                 </Button>

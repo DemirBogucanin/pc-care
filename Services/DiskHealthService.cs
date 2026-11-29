@@ -39,6 +39,17 @@ public sealed class DiskHealthService
                 : $"{smart.Count} drive{(smart.Count == 1 ? string.Empty : "s")} checked · SMART reports healthy";
         }
 
+        if (smartWarning)
+        {
+            for (var index = 0; index < disks.Count; index++)
+            {
+                if (disks[index].HealthPercent < 0 || disks[index].HealthPercent > 20)
+                {
+                    disks[index] = WithHealthPercent(disks[index], 20);
+                }
+            }
+        }
+
         return new DiskHealthReport
         {
             Volumes = ReadVolumes(),
@@ -150,7 +161,14 @@ public sealed class DiskHealthService
                         HealthText = HealthText(health),
                         HealthHex = HealthHex(health),
                         OperationalText = OperationalText(operational),
-                        SizeText = size > 0 ? Formatters.Bytes((long)size) : "—"
+                        SizeText = size > 0 ? Formatters.Bytes((long)size) : "—",
+                        HealthPercent = health switch
+                        {
+                            0 => 100,
+                            1 => 65,
+                            2 => 25,
+                            _ => -1
+                        }
                     });
                 }
             }
@@ -176,7 +194,7 @@ public sealed class DiskHealthService
                 @"root\Microsoft\Windows\Storage",
                 "SELECT DeviceId, Temperature, Wear, PowerOnHours FROM MSFT_StorageReliabilityCounter");
 
-            var counters = new Dictionary<string, (string Temperature, string Wear, string Hours)>(
+            var counters = new Dictionary<string, (string Temperature, string Wear, string Hours, int? WearPercent)>(
                 StringComparer.OrdinalIgnoreCase);
 
             foreach (var item in searcher.Get().Cast<ManagementObject>())
@@ -190,13 +208,24 @@ public sealed class DiskHealthService
                     }
 
                     var temperature = ToUInt16(item["Temperature"]);
-                    var wear = ToUInt16(item["Wear"]);
+                    var wearRaw = item["Wear"];
+                    int? wearPercent = null;
+                    if (wearRaw is not null)
+                    {
+                        var wearValue = ToUInt16(wearRaw);
+                        if (wearValue <= 100)
+                        {
+                            wearPercent = wearValue;
+                        }
+                    }
+
                     var hours = ToUInt64(item["PowerOnHours"]);
 
                     counters[id] = (
                         temperature is > 0 and < 120 ? $"{temperature} °C" : "Not reported",
-                        wear > 0 ? $"{wear}% used" : "Not reported",
-                        hours > 0 ? $"{hours:N0} h" : "Not reported");
+                        wearPercent is > 0 ? $"{wearPercent}% used" : "Not reported",
+                        hours > 0 ? $"{hours:N0} h" : "Not reported",
+                        wearPercent);
                 }
             }
 
@@ -210,7 +239,7 @@ public sealed class DiskHealthService
                 var disk = disks[index];
                 if (counters.TryGetValue(disk.DeviceId, out var counter))
                 {
-                    disks[index] = WithCounter(disk, counter.Temperature, counter.Wear, counter.Hours);
+                    disks[index] = WithCounter(disk, counter.Temperature, counter.Wear, counter.Hours, counter.WearPercent);
                 }
             }
         }
@@ -224,8 +253,16 @@ public sealed class DiskHealthService
         DiskHealthInfo disk,
         string temperature,
         string wear,
-        string hours)
+        string hours,
+        int? wearPercent)
     {
+        var percent = disk.HealthPercent;
+        if (wearPercent is int wearValue)
+        {
+            var wearScore = Math.Clamp(100 - wearValue, 0, 100);
+            percent = percent < 0 ? wearScore : Math.Min(percent, wearScore);
+        }
+
         return new DiskHealthInfo
         {
             DeviceId = disk.DeviceId,
@@ -237,7 +274,28 @@ public sealed class DiskHealthService
             SizeText = disk.SizeText,
             TemperatureText = temperature,
             WearText = wear,
-            PowerOnText = hours
+            PowerOnText = hours,
+            HealthPercent = percent,
+            WearPercent = wearPercent ?? disk.WearPercent
+        };
+    }
+
+    private static DiskHealthInfo WithHealthPercent(DiskHealthInfo disk, int percent)
+    {
+        return new DiskHealthInfo
+        {
+            DeviceId = disk.DeviceId,
+            Model = disk.Model,
+            MediaTypeText = disk.MediaTypeText,
+            HealthText = disk.HealthText,
+            HealthHex = disk.HealthHex,
+            OperationalText = disk.OperationalText,
+            SizeText = disk.SizeText,
+            TemperatureText = disk.TemperatureText,
+            WearText = disk.WearText,
+            PowerOnText = disk.PowerOnText,
+            HealthPercent = percent,
+            WearPercent = disk.WearPercent
         };
     }
 

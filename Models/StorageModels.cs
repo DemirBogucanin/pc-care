@@ -32,7 +32,20 @@ public sealed class DiskHealthInfo
     public string TemperatureText { get; init; } = "Not reported";
     public string WearText { get; init; } = "Not reported";
     public string PowerOnText { get; init; } = "Not reported";
+    public int HealthPercent { get; init; } = -1;
+    public int? WearPercent { get; init; }
     public bool HasWarning => HealthHex is "#F4B860" or "#F06E7A";
+
+    public bool HasHealthPercent => HealthPercent >= 0;
+    public string HealthPercentText => HealthPercent < 0 ? "—" : $"{HealthPercent}%";
+    public double HealthPercentValue => HealthPercent < 0 ? 0 : HealthPercent;
+    public string HealthPercentHex => HealthPercent switch
+    {
+        < 0 => "#94A4B6",
+        >= 90 => "#3DDC97",
+        >= 70 => "#F4B860",
+        _ => "#F06E7A"
+    };
 }
 
 public sealed class DiskHealthReport

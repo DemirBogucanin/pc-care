@@ -47,6 +47,9 @@ public sealed class StorageViewModel : ObservableObject
         ScanCommand = new AsyncRelayCommand(
             () => ScanFolderAsync(_currentRoot),
             () => !IsBusy && Directory.Exists(_currentRoot));
+        ScanDriveCommand = new AsyncRelayCommand(
+            () => ScanFolderAsync(DriveRoot),
+            () => !IsBusy && Directory.Exists(DriveRoot));
         CancelScanCommand = new RelayCommand(CancelScan, () => IsScanning);
         SelectTabCommand = new RelayCommand(SelectTab);
         SelectDriveCommand = new AsyncRelayCommand(SelectDriveAsync, _ => !IsBusy);
@@ -68,6 +71,7 @@ public sealed class StorageViewModel : ObservableObject
 
     public AsyncRelayCommand RefreshHealthCommand { get; }
     public AsyncRelayCommand ScanCommand { get; }
+    public AsyncRelayCommand ScanDriveCommand { get; }
     public RelayCommand CancelScanCommand { get; }
     public RelayCommand SelectTabCommand { get; }
     public AsyncRelayCommand SelectDriveCommand { get; }
@@ -304,6 +308,13 @@ public sealed class StorageViewModel : ObservableObject
     public bool HasSmartInfo => Disks.Count > 0;
     public string SmartHex => SmartWarning ? "#F06E7A" : "#3DDC97";
     public string CurrentPath => _currentRoot;
+    public string DriveRoot => Path.GetPathRoot(_currentRoot) ?? _currentRoot;
+    public string ScanDriveText => $"Scan {DriveRoot.TrimEnd(Path.DirectorySeparatorChar)}";
+    public bool CanScanCurrentFolder => !IsAtDriveRoot && Directory.Exists(_currentRoot);
+    private bool IsAtDriveRoot => string.Equals(
+        _currentRoot.TrimEnd(Path.DirectorySeparatorChar),
+        DriveRoot.TrimEnd(Path.DirectorySeparatorChar),
+        StringComparison.OrdinalIgnoreCase);
 
     public async Task EnsureLoadedAsync()
     {
@@ -411,7 +422,7 @@ public sealed class StorageViewModel : ObservableObject
 
         _currentRoot = drive.RootPath;
         BreadcrumbText = BuildBreadcrumb(_currentRoot);
-        OnPropertyChanged(nameof(CurrentPath));
+        NotifyPathChanged();
     }
 
     private void SelectTab(object? parameter)
@@ -512,7 +523,7 @@ public sealed class StorageViewModel : ObservableObject
 
             _currentRoot = result.RootPath;
             BreadcrumbText = BuildBreadcrumb(result.RootPath);
-            OnPropertyChanged(nameof(CurrentPath));
+            NotifyPathChanged();
             ScanSummaryText = $"{Formatters.Bytes(result.TotalBytes)} across {result.FileCount:N0} files";
             LastScanTime = result.CompletedAt;
 
@@ -755,6 +766,7 @@ public sealed class StorageViewModel : ObservableObject
     {
         RefreshHealthCommand.RaiseCanExecuteChanged();
         ScanCommand.RaiseCanExecuteChanged();
+        ScanDriveCommand.RaiseCanExecuteChanged();
         CancelScanCommand.RaiseCanExecuteChanged();
         SelectDriveCommand.RaiseCanExecuteChanged();
         OpenFolderCommand.RaiseCanExecuteChanged();
@@ -762,6 +774,14 @@ public sealed class StorageViewModel : ObservableObject
         RequestDeleteCommand.RaiseCanExecuteChanged();
         ConfirmDeleteCommand.RaiseCanExecuteChanged();
         ClearSelectionCommand.RaiseCanExecuteChanged();
+    }
+
+    private void NotifyPathChanged()
+    {
+        OnPropertyChanged(nameof(CurrentPath));
+        OnPropertyChanged(nameof(DriveRoot));
+        OnPropertyChanged(nameof(ScanDriveText));
+        OnPropertyChanged(nameof(CanScanCurrentFolder));
     }
 
     private static string BuildBreadcrumb(string path)

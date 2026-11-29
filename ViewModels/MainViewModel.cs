@@ -153,7 +153,7 @@ public sealed class MainViewModel : ObservableObject
 
     public string Greeting { get; }
     public string TodayText { get; }
-    public string AppVersion => "Version 1.4.0";
+    public string AppVersion => "Version 1.4.1";
 
     public bool IsElevated
     {

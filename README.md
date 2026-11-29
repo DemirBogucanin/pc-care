@@ -7,7 +7,7 @@ A safe, modern Windows optimization tool built with WPF on .NET 8.
 - **Cleaner** — removes temporary files, Windows Update cache, Delivery Optimization cache, crash dumps and other junk safely. Includes a Recycle Bin option, a Windows Search index rebuild and a one-click DNS flush.
 - **Startup** — review and manage programs that start with Windows.
 - **Performance** — quick system health overview and tuning.
-- **Storage** — read-only drive health (SMART, temperature, wear, TRIM) and a space analyzer that shows the largest folders and files, with Recycle Bin deletion by default.
+- **Storage** — read-only drive health (health percentage, SMART, temperature, wear, TRIM) and a space analyzer that shows the largest folders and files, with Recycle Bin deletion by default.
 - **Debloat** — removes optional apps and suggestion clutter in a **Safe** profile, plus **Advanced** system-wide tweaks that create a restore point and can be undone from the app.
 - **Drivers** — checks for driver updates through Windows Update and installs them.
 - **Automatic updates** — checks GitHub once a day, downloads the new installer, verifies its SHA-256 hash and restarts the app after a silent in-place upgrade.
