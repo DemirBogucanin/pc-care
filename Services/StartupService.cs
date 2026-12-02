@@ -10,6 +10,11 @@ public sealed class StartupService
     private const string RunKeyPath = @"Software\Microsoft\Windows\CurrentVersion\Run";
     private const string DisabledFileSuffix = ".pccare-disabled";
 
+    private static readonly string BackupRoot = Path.Combine(
+        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+        "PCCare",
+        "startup-backup");
+
     private static readonly string[] AccentPalette =
     [
         "#5EE0A8", "#6EA8FF", "#B795FF", "#F2B968", "#64D8E8", "#F08A96", "#91D36F"
@@ -184,79 +189,199 @@ public sealed class StartupService
             return;
         }
 
-        foreach (var path in Directory.EnumerateFiles(folder))
+        MigrateLegacyDisabledFiles(folder);
+
+        try
         {
-            var fileName = Path.GetFileName(path);
-            if (fileName.Equals("desktop.ini", StringComparison.OrdinalIgnoreCase))
+            foreach (var path in Directory.EnumerateFiles(folder))
             {
-                continue;
+                var fileName = Path.GetFileName(path);
+                if (fileName.Equals("desktop.ini", StringComparison.OrdinalIgnoreCase) ||
+                    fileName.EndsWith(DisabledFileSuffix, StringComparison.OrdinalIgnoreCase))
+                {
+                    continue;
+                }
+
+                var name = Path.GetFileNameWithoutExtension(fileName);
+                if (string.IsNullOrWhiteSpace(name))
+                {
+                    continue;
+                }
+
+                var command = fileName.EndsWith(".lnk", StringComparison.OrdinalIgnoreCase)
+                    ? ResolveShortcut(path)
+                    : path;
+
+                entries.Add(new StartupEntry
+                {
+                    Id = $"folder:{path}",
+                    Name = name,
+                    Command = command,
+                    Location = $"Startup folder · {userLabel}",
+                    AccentHex = AccentFor(name),
+                    SourceKind = StartupSourceKind.StartupFolder,
+                    FilePath = path,
+                    StartupFolder = folder,
+                    IsEnabled = true
+                });
             }
+        }
+        catch
+        {
+            // The folder can be locked while Windows updates it.
+        }
 
-            var enabled = !fileName.EndsWith(DisabledFileSuffix, StringComparison.OrdinalIgnoreCase);
-            var displayFile = enabled
-                ? fileName
-                : fileName[..^DisabledFileSuffix.Length];
-            var name = Path.GetFileNameWithoutExtension(displayFile);
-            if (string.IsNullOrWhiteSpace(name))
+        var backupFolder = GetBackupFolder(folder);
+        if (!Directory.Exists(backupFolder))
+        {
+            return;
+        }
+
+        try
+        {
+            foreach (var path in Directory.EnumerateFiles(backupFolder))
             {
-                continue;
+                var fileName = Path.GetFileName(path);
+                var name = Path.GetFileNameWithoutExtension(fileName);
+                if (string.IsNullOrWhiteSpace(name))
+                {
+                    continue;
+                }
+
+                var command = fileName.EndsWith(".lnk", StringComparison.OrdinalIgnoreCase)
+                    ? ResolveShortcut(path)
+                    : Path.Combine(folder, fileName);
+
+                entries.Add(new StartupEntry
+                {
+                    Id = $"folder-backup:{path}",
+                    Name = name,
+                    Command = command,
+                    Location = $"Startup folder · {userLabel}",
+                    AccentHex = AccentFor(name),
+                    SourceKind = StartupSourceKind.StartupFolder,
+                    FilePath = path,
+                    StartupFolder = folder,
+                    IsEnabled = false
+                });
             }
-
-            var command = enabled && displayFile.EndsWith(".lnk", StringComparison.OrdinalIgnoreCase)
-                ? ResolveShortcut(path)
-                : path;
-
-            entries.Add(new StartupEntry
-            {
-                Id = $"folder:{path}",
-                Name = name,
-                Command = command,
-                Location = $"Startup folder · {userLabel}",
-                AccentHex = AccentFor(name),
-                SourceKind = StartupSourceKind.StartupFolder,
-                FilePath = path,
-                IsEnabled = enabled
-            });
+        }
+        catch
+        {
+            // A backup folder may disappear if the user cleans it manually.
         }
     }
 
     private static void SetFolderEntryEnabled(StartupEntry entry, bool enabled)
     {
-        var path = entry.FilePath;
-        if (string.IsNullOrWhiteSpace(path) || !File.Exists(path))
+        var currentPath = entry.FilePath;
+        var folder = entry.StartupFolder;
+
+        if (string.IsNullOrWhiteSpace(currentPath) || !File.Exists(currentPath))
         {
             throw new IOException("The startup shortcut no longer exists.");
         }
 
+        if (string.IsNullOrWhiteSpace(folder))
+        {
+            throw new IOException("The startup folder could not be determined.");
+        }
+
+        var fileName = Path.GetFileName(currentPath);
+        if (fileName.EndsWith(DisabledFileSuffix, StringComparison.OrdinalIgnoreCase))
+        {
+            fileName = fileName[..^DisabledFileSuffix.Length];
+        }
+
+        var livePath = Path.Combine(folder, fileName);
+        var backupPath = Path.Combine(GetBackupFolder(folder), fileName);
+
         if (enabled)
         {
-            if (!path.EndsWith(DisabledFileSuffix, StringComparison.OrdinalIgnoreCase))
+            if (Path.GetFullPath(currentPath).Equals(Path.GetFullPath(livePath), StringComparison.OrdinalIgnoreCase))
             {
                 return;
             }
 
-            var original = path[..^DisabledFileSuffix.Length];
-            if (File.Exists(original))
+            if (File.Exists(livePath))
             {
                 throw new IOException("A startup item with the same name already exists.");
             }
 
-            File.Move(path, original);
+            File.Move(currentPath, livePath);
         }
         else
         {
-            if (path.EndsWith(DisabledFileSuffix, StringComparison.OrdinalIgnoreCase))
+            if (Path.GetFullPath(currentPath).Equals(Path.GetFullPath(backupPath), StringComparison.OrdinalIgnoreCase))
             {
                 return;
             }
 
-            var disabledPath = path + DisabledFileSuffix;
-            if (File.Exists(disabledPath))
+            if (File.Exists(backupPath))
             {
                 throw new IOException("This startup item is already disabled.");
             }
 
-            File.Move(path, disabledPath);
+            Directory.CreateDirectory(Path.GetDirectoryName(backupPath)!);
+            File.Move(currentPath, backupPath);
+        }
+    }
+
+    private static string GetBackupFolder(string startupFolder)
+    {
+        var common = Environment.GetFolderPath(Environment.SpecialFolder.CommonStartup);
+        var isCommon = !string.IsNullOrWhiteSpace(common) &&
+                       startupFolder.TrimEnd(Path.DirectorySeparatorChar)
+                           .Equals(common.TrimEnd(Path.DirectorySeparatorChar), StringComparison.OrdinalIgnoreCase);
+
+        return Path.Combine(BackupRoot, isCommon ? "all-users" : "current-user");
+    }
+
+    private static void MigrateLegacyDisabledFiles(string folder)
+    {
+        List<string> legacyFiles;
+        try
+        {
+            legacyFiles = Directory.EnumerateFiles(folder, "*" + DisabledFileSuffix).ToList();
+        }
+        catch
+        {
+            return;
+        }
+
+        foreach (var legacyPath in legacyFiles)
+        {
+            var fileName = Path.GetFileName(legacyPath);
+            if (!fileName.EndsWith(DisabledFileSuffix, StringComparison.OrdinalIgnoreCase))
+            {
+                continue;
+            }
+
+            var originalName = fileName[..^DisabledFileSuffix.Length];
+            if (string.IsNullOrWhiteSpace(originalName))
+            {
+                continue;
+            }
+
+            var livePath = Path.Combine(folder, originalName);
+            var backupPath = Path.Combine(GetBackupFolder(folder), originalName);
+
+            try
+            {
+                if (File.Exists(livePath) || File.Exists(backupPath))
+                {
+                    // The real item or a backup already exists, so the renamed file is a leftover.
+                    File.Delete(legacyPath);
+                    continue;
+                }
+
+                Directory.CreateDirectory(Path.GetDirectoryName(backupPath)!);
+                File.Move(legacyPath, backupPath);
+            }
+            catch
+            {
+                // Leave the file if Windows denies the move; the next elevated run retries.
+            }
         }
     }
 

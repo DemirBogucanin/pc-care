@@ -25,6 +25,7 @@ public sealed class StartupEntry : ObservableObject
     public string? RegistryValueName { get; init; }
     public bool Registry32Bit { get; init; }
     public string? FilePath { get; init; }
+    public string? StartupFolder { get; init; }
 
     public bool IsEnabled
     {
