@@ -410,17 +410,29 @@ public sealed class StorageAnalyzerService
 
     private static string Normalize(string path)
     {
-        return Path.GetFullPath(path).TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
+        var full = Path.GetFullPath(path);
+        var trimmed = full.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
+
+        // Keep the separator on drive roots: "C:" means the process working
+        // directory on that drive, while "C:\" means the actual root.
+        return trimmed.Length == 2 && trimmed[1] == ':'
+            ? trimmed + Path.DirectorySeparatorChar
+            : trimmed;
     }
 
     private static bool IsWithin(string path, string root)
     {
-        if (string.Equals(path, root, StringComparison.OrdinalIgnoreCase))
+        var normalizedPath = Normalize(path);
+        var normalizedRoot = Normalize(root);
+
+        if (string.Equals(normalizedPath, normalizedRoot, StringComparison.OrdinalIgnoreCase))
         {
             return true;
         }
 
-        return path.StartsWith(root + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase);
+        return normalizedPath.StartsWith(
+            normalizedRoot.TrimEnd(Path.DirectorySeparatorChar) + Path.DirectorySeparatorChar,
+            StringComparison.OrdinalIgnoreCase);
     }
 
     private static string[] BuildBlockedRoots()
